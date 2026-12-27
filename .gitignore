@@ -151,3 +151,47 @@ GITKEY
 
 # Electron/build artifacts from local experiments
 dist/
+
+# ========================================
+# ARCHIVOS ACADÉMICOS, ENTREGAS Y REFERENCIAS
+# (no necesarios para ejecutar el programa)
+# ========================================
+
+# Carpetas locales de contexto, entregas y análisis offline
+/ContextoParaEntrega3/
+/ContextoMetricas/
+/entrega3_analisis/
+/fase3_analisis/
+/ResultadosSimulacionAntigua/
+/simulaciones_33_replicas.txt
+
+# Documentos, informes y notas locales/académicas en raíz
+/AGENTS.md
+/PropuestaDeTítulo.txt
+/Resumen_Cambios_Proyecto.md
+/analisis_bdat.md
+/CambiosSimuladorAntiguo.md
+/CAMBIOS_REALIZADOS.md
+/test_simulation2.txt
+/test_simulations.txt
+
+# Documentación académica, UML y obsoleta en docs/
+/docs/diccionario_datos.tex
+/docs/funciones_dashboard.tex
+/docs/ANALISIS_DISENO_UML_*.md
+/docs/INDICE_ANALISIS_UML.md
+/docs/uml/
+/docs/QUEUE_MANAGEMENT.md
+
+# Herramientas locales de agentes IA
+/.agents/
+/.gemini/
+
+# Papers, referencias y salidas históricas dentro de Reidmen Fenics
+backend/src/features/simulations/services/Reidmen/Reidmen Fenics/references/
+backend/src/features/simulations/services/Reidmen/Reidmen Fenics/link fenics.docx
+backend/src/features/simulations/services/Reidmen/Reidmen Fenics/Notebook-CellProblems-with-Plots - Jupyter Notebook.pdf
+backend/src/features/simulations/services/Reidmen/Reidmen Fenics/simulation_dec_2020/
+backend/src/features/simulations/services/Reidmen/Reidmen Fenics/simulation_dec_2020.v1/
+backend/src/features/simulations/services/Reidmen/Reidmen Fenics/simulation_fevrier_2021/
+backend/src/features/simulations/services/Reidmen/Reidmen Fenics/simulation_fevrier_2021-2/
