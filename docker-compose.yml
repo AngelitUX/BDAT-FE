@@ -20,25 +20,83 @@ services:
             timeout: 5s
             retries: 5
 
+    # Broker de Celery + bus de eventos de Socket.IO (backend <-> worker)
+    redis:
+        image: redis:7-alpine
+        container_name: redis
+        restart: always
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 5
+
     backend:
         depends_on:
             mysql:
                 condition: service_healthy
+            redis:
+                condition: service_healthy
         build:
             context: ./backend
             dockerfile: Dockerfile
+        # Misma imagen que usa celery_worker (se construye una sola vez)
+        image: bdat-backend
         container_name: backend
         restart: always
         ports:
             - '5000:5000'
+        volumes:
+            # Resultados/datos compartidos con el worker
+            - simulation_results:/app/simulation_results
+            - meshes:/app/src/features/simulations/meshes
+            - temp_signals:/app/temp_signals
         environment:
             DOCKER_ENV: 'true'
+            PYTHONPATH: '/app/src'
+            PYTHONUNBUFFERED: '1'
+            # Sin esto, un fallo de DNS de Redis bloquea el proceso ~8 minutos
+            EVENTLET_NO_GREENDNS: 'yes'
             MYSQL_HOST: 'mysql'
             MYSQL_PORT: '3306'
             MYSQL_USER: 'UserBDAT'
             MYSQL_PASSWORD: 'BDATpassword'
             MYSQL_DB: 'BDAT_FE_simulations'
             FLASK_ENV: 'production'
+            CELERY_BROKER_URL: 'redis://redis:6379/0'
+            CELERY_RESULT_BACKEND: 'redis://redis:6379/0'
+
+    # Ejecuta las simulaciones FEniCS (el backend solo las encola)
+    celery_worker:
+        depends_on:
+            mysql:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        build:
+            context: ./backend
+            dockerfile: Dockerfile
+        image: bdat-backend
+        container_name: celery-worker
+        restart: always
+        volumes:
+            # Mismos volúmenes que el backend: el worker escribe los resultados,
+            # el backend los lee para descargas/gráficas
+            - simulation_results:/app/simulation_results
+            - meshes:/app/src/features/simulations/meshes
+            - temp_signals:/app/temp_signals
+        environment:
+            PYTHONPATH: '/app/src'
+            PYTHONUNBUFFERED: '1'
+            EVENTLET_NO_GREENDNS: 'yes'
+            MYSQL_HOST: 'mysql'
+            MYSQL_PORT: '3306'
+            MYSQL_USER: 'UserBDAT'
+            MYSQL_PASSWORD: 'BDATpassword'
+            MYSQL_DB: 'BDAT_FE_simulations'
+            CELERY_BROKER_URL: 'redis://redis:6379/0'
+            CELERY_RESULT_BACKEND: 'redis://redis:6379/0'
+        command: ["python3", "-m", "celery", "-A", "celery_worker.celery", "worker", "--loglevel=info", "--concurrency=1", "--pool=solo"]
 
     frontend:
         depends_on:
@@ -53,8 +111,11 @@ services:
             - '3002:3002'
         environment:
             CHOKIDAR_USEPOLLING: "true"
+            BROWSER: "none"
+            PORT: "3002"
             
     tests:
+        profiles: ["test"]
         build:
             context: ./backend
             dockerfile: Dockerfile
@@ -68,3 +129,6 @@ services:
         
 volumes: 
     dbdata:
+    simulation_results:
+    meshes:
+    temp_signals:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# coding: utf-8
+ # coding: utf-8
 ##DOMINIO DE TEMPORAL, atenuacion = NO
 # ## Case of 8 sources and 50 receptors, with left boundary of Dirichlet type.
 from dolfin import *
@@ -32,7 +32,7 @@ def _emit_simulation_progress(sim_id, current_step, total_steps, current_source,
 
 
 def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, sensor_edge_margin, typical_mesh_size, plate_thickness, porosity, attenuation, id, mesh_type, xml_file):
-    
+
     import scipy.io as sio
     import numpy as np
     from datetime import datetime
@@ -49,7 +49,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
                 pass
 
     print('Parametros: ', n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, sensor_edge_margin, typical_mesh_size, plate_thickness, porosity, attenuation, id, mesh_type, xml_file)
-    
+
     # Función para verificar señal de aborto
     def check_abort_signal():
         # Usar directorio compartido entre contenedores
@@ -65,7 +65,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
                 print(f" Could not remove abort signal file: {e}")
             return True
         return False
-    
+
     Hora_inicio = datetime.now()
     print(Hora_inicio)
     #tiempo_inicio_1 = time.time()
@@ -109,7 +109,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
         #     print("  Usando mshr como fallback...")
         #     domain = Rectangle(Point(0., 0.), Point(zlim, ylim))
         #     mesh = generate_mesh(domain, size)
-    
+
     if mesh_type in ("gmsh", "imported"):
         print(" Cargando mesh desde archivo XML (generado con gmsh o importado)...")
         _mesh_in = Mesh(xml_file)
@@ -198,7 +198,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
         print("  Tipo de mesh no reconocido. Usando mshr como fallback...")
         domain = Rectangle(Point(0., 0.), Point(zlim, ylim))
         mesh = generate_mesh(domain, size)
-    
+
     # Compute the minimum height diameter
     print("Minimum height of element [mm]: ", mesh.hmin())
     #File("Domains/2DMesh.pvd") << mesh
@@ -221,7 +221,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
 
     #zsous = [n for n in range(10, 25, 2)] version anterior
     zsous = np.linspace(sensor_edge_margin, sensor_edge_margin + ((n_transmitter-1) * emitter_pitch), num=n_transmitter)
-    #cambios : zsous = [n for n in range(edge margin,edge margin + (n_transmitter-1)*Emitter pitch, Emitter pitch)] 
+    #cambios : zsous = [n for n in range(edge margin,edge margin + (n_transmitter-1)*Emitter pitch, Emitter pitch)]
     #[n for n in range(margen, margen+(NE-1)*pE, pE)]
 
     ysous =  nsous*[ylim*1,]
@@ -298,7 +298,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
             factor = 1/(2*pow(self.sig_time,2))
             dif_time = self.time - self.t_0
             # Obtaining left side and right sides
-            f0 = 1.35  # [MHz] Frecuencia central ajustada
+            f0=1
             num = exp(-factor*pow(dif_time,2))*cos(2*pi*dif_time*f0)
             # Define values for the vector
             values[0] = 0.0 # the horizontal direction
@@ -334,11 +334,11 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
 
 
     nsens = n_receiver  # Number of sensors (RECEPTORES)
-    
+
     # Cálculo correcto: debe usar (n_transmitter-1)*emitter_pitch
     zsens = np.linspace(
-        sensor_edge_margin + (n_transmitter-1)*emitter_pitch + distance, 
-        sensor_edge_margin + (n_transmitter-1)*emitter_pitch + distance + (n_receiver-1)*receiver_pitch, 
+        sensor_edge_margin + (n_transmitter-1)*emitter_pitch + distance,
+        sensor_edge_margin + (n_transmitter-1)*emitter_pitch + distance + (n_receiver-1)*receiver_pitch,
         num=nsens
     )
     # IMPORTANTE: evaluar ligeramente por debajo del borde superior para evitar NaN.
@@ -384,7 +384,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
     #subdomains = MeshFunction("size_t", mesh, mesh.topology().dim())
     #subdomains.set_all(0)
     # Mark boundaries with label 0
-    #Identificando cual es el mesh, 
+    #Identificando cual es el mesh,
     boundaries = MeshFunction("size_t", mesh, mesh.topology().dim()-1)
     boundaries.set_all(0)
 
@@ -405,7 +405,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
         name = "DomSource_"+str(i+1)
         func = dom[name]
         func().mark(boundaries, 20+i+1)
-    
+
     # File("boundaries.pvd") << boundaries
     # File("mesh.pvd") << mesh
 
@@ -436,7 +436,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
 
     # Load material properties from Mathilde data
     C_mathilde = sio.loadmat(r"src/features/simulations/services/Reidmen/Reidmen Fenics/ipnyb propagation/Files_mat/C_values_mathilde.mat")
-    
+
     # Define the constants
     # The stiffness constants in [GPa] --> [g/mm(\mu sec)^2]
     # are given by the mathilde .mat file of 5%
@@ -447,11 +447,11 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
     C55 = np.reshape(C_mathilde['C55'], (30,))*1E-3
     C66 = np.reshape(C_mathilde['C66'], (30,))*1E-3
     d = np.reshape(C_mathilde['d'], (30,))*1E-3
-    
+
     # Asegurar que porosity sea entero para indexar arrays
     porosity = int(porosity)
     por = porosity - 1  # Porosity level (starts from 1% in data)
-    
+
     print(f""" At {por+1}% of porosity, density of {d[por]:2.4f},
     C11 = {C11[por]:2.4f}, C33 = {C33[por]:2.4f}, C55 = {C55[por]:2.4f}
     C66 = {C66[por]:2.4f}, C12 = {C12[por]:2.4f}, C13 = {C13[por]:2.4f}
@@ -651,7 +651,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
     # output the dt time
     dt = times[1]-times[0]
     print("Considering dt: ", dt)
-    
+
     # ============================================================
     # OPTIMIZACIONES DE RENDIMIENTO (Fases 1 a 4):
     # 1. Paralelismo Multi-hilo (OpenMP y BLAS)
@@ -663,7 +663,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
     print("⚡ [Optimizador] Pre-ensamblando matriz global del sistema A...")
     A_lhs = o_block(u, w, dt) + A_block(u, w)
     A = assemble(A_lhs)
-    
+
     # Aplicar condiciones de contorno tipo Dirichlet a la matriz A una sola vez
     for bc in bcs:
         bc.apply(A)
@@ -727,7 +727,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
     # Pre-calcular serie temporal de excitación acústica
     t_0 = 5.0
     sig_time = 0.7
-    f0 = 1.35  # [MHz] Frecuencia central ajustada
+    f0 = 1.0
     factor_gauss = 1.0 / (2.0 * (sig_time**2))
     dif_times = times - t_0
     source_temporal = np.exp(-factor_gauss * (dif_times**2)) * np.cos(2.0 * np.pi * dif_times * f0)
@@ -752,7 +752,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
         # Obtain boundary layer and spatial force
         bdry_id = int(21 + sous_j)
         b_spatial_s = B_spatial_list[sous_j]
-        
+
         # Create functions for variational form definition
         # initialized all as 0.0
         u_sol = Function(V)
@@ -765,7 +765,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
             if time_i % 10 == 0 and check_abort_signal():
                 print(f" Simulation {id} ABORTED by user at time step {time_i}/{ntimes}")
                 raise RuntimeError(f"Simulation {id} aborted by user")
-            
+
             # Emitir progreso cada 10 pasos
             if time_i % 10 == 0:
                 completed_steps = sous_j * ntimes + time_i
@@ -829,7 +829,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
         'zsens': zsens, 'ysens': ysens, 'ntimes': ntimes,
         'times': times,
         'sol_sensors_z': sol_sensors_z, 'sol_sensors_y': sol_sensors_y,
-        
+
         # Configuración completa de la simulación
         'n_transmitter': n_transmitter,
         'n_receiver': n_receiver,
@@ -844,7 +844,7 @@ def fmain (n_transmitter, n_receiver, distance, emitter_pitch, receiver_pitch, s
         'simulation_id': id,
         'mesh_type': mesh_type,
         'xml_file': xml_file if xml_file else '',
-        
+
         # Información adicional
         'simulation_type': 'time_domain',
         'timestamp': str(Hora_inicio)

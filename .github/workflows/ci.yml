@@ -95,5 +95,5 @@ jobs:
 
     - name: Build all services (cache only)
       run: |
-        docker compose build --parallel
+        docker compose --profile test build --parallel
         echo "✅ All Docker images built successfully"
